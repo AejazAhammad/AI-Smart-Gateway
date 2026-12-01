@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Smart Gateway</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.ok { border-color: var(--ok); color: var(--ok); }
+    .badge.err { border-color: var(--err); color: var(--err); }
+    .auth-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    input, select, textarea, button {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    button {
+      background: #0284c7;
+      border-color: #0284c7;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: var(--panel-2);
+      border-color: var(--border);
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    main {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-header h2 { margin: 0; font-size: 1rem; }
+    .chat-history {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 320px;
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user { background: #172554; align-self: flex-end; max-width: 88%; }
+    .msg.assistant { background: #0f172a; align-self: flex-start; max-width: 95%; }
+    .msg.error { border-color: var(--err); color: #fecaca; background: #450a0a; }
+    .msg-meta {
+      margin-top: 6px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    textarea { width: 100%; resize: vertical; min-height: 74px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 520px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .stat .label { font-size: 0.75rem; color: var(--muted); }
+    .stat .val { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+    .full-width { grid-column: 1 / -1; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .pill.success { background: #14532d; color: #86efac; }
+    .pill.error { background: #7f1d1d; color: #fecaca; }
+    code.link { color: var(--accent); cursor: pointer; text-decoration: underline; }
+    pre {
+      margin: 0;
+      padding: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>AI Smart Gateway</span>
+      <div class="badges">
+        <span id="gw-badge" class="badge">Gateway: unknown</span>
+        <span id="ai-badge" class="badge">AI Provider: unknown</span>
+        <button id="check-health-btn" class="secondary" type="button">Check Health</button>
+      </div>
+    </div>
+
+    <div class="auth-bar">
+      <input id="api-key" type="password" placeholder="Enter GATEWAY_API_KEY (X-API-Key)" size="32" />
+      <button id="save-key-btn" type="button">Connect</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Chat Card -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Chat (<code>POST /v1/chat</code>)</h2>
+        <button id="clear-chat-btn" class="secondary" type="button">Clear</button>
+      </div>
+
+      <div id="chat-history" class="chat-history">
+        <div class="muted">Enter your Gateway API Key above and send a message to test the gateway.</div>
+      </div>
+
+      <form id="chat-form">
+        <textarea id="message-input" maxlength="4000" placeholder="Ask something... (Ctrl+Enter to send)" required></textarea>
+        <div class="row" style="margin-top: 8px;">
+          <span id="char-count" class="muted">0 / 4000</span>
+          <button id="send-btn" type="submit">Send Message</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Usage + Request Lookup Card -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Usage Summary (<code>GET /v1/usage</code>)</h2>
+        <button id="refresh-usage-btn" class="secondary" type="button">Refresh</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat"><div class="label">Total Requests</div><div id="u-total" class="val">-</div></div>
+        <div class="stat"><div class="label">Successful</div><div id="u-ok" class="val">-</div></div>
+        <div class="stat"><div class="label">Failed</div><div id="u-fail" class="val">-</div></div>
+        <div class="stat"><div class="label">Prompt Tokens</div><div id="u-ptok" class="val">-</div></div>
+        <div class="stat"><div class="label">Completion Tokens</div><div id="u-ctok" class="val">-</div></div>
+        <div class="stat"><div class="label">Est. Cost ($)</div><div id="u-cost" class="val">-</div></div>
+      </div>
+
+      <hr style="width:100%; border:0; border-top:1px solid var(--border);" />
+
+      <div class="card-header">
+        <h2>Lookup Request (<code>/v1/usage/{id}</code>)</h2>
+      </div>
+      <form id="lookup-form" class="row">
+        <input id="lookup-id" type="text" placeholder="Paste request_id (or click one in Logs)" style="flex:1;" required />
+        <button type="submit" class="secondary">Lookup</button>
+      </form>
+      <pre id="lookup-result">No request selected.</pre>
+    </section>
+
+    <!-- Logs Card -->
+    <section class="card full-width">
+      <div class="card-header">
+        <h2>Recent Request Logs (<code>GET /v1/logs</code>)</h2>
+        <div class="row">
+          <select id="log-status">
+            <option value="">All statuses</option>
+            <option value="success">success</option>
+            <option value="error">error</option>
+          </select>
+          <select id="log-limit">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+          <button id="refresh-logs-btn" class="secondary" type="button">Refresh Logs</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Request ID</th>
+              <th>Message</th>
+              <th>Status</th>
+              <th>Latency (ms)</th>
+              <th>Tokens (P / C / T)</th>
+              <th>Est. Cost ($)</th>
+              <th>Created At</th>
+            </tr>
+          </thead>
+          <tbody id="logs-body">
+            <tr><td colspan="7" class="muted">Connect with your API key and click Refresh Logs.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "ai_smart_gateway_api_key";
+
+    const apiKeyInput = document.getElementById("api-key");
+    const gwBadge = document.getElementById("gw-badge");
+    const aiBadge = document.getElementById("ai-badge");
+    const chatHistory = document.getElementById("chat-history");
+    const chatForm = document.getElementById("chat-form");
+    const messageInput = document.getElementById("message-input");
+    const charCount = document.getElementById("char-count");
+    const sendBtn = document.getElementById("send-btn");
+    const logsBody = document.getElementById("logs-body");
+    const lookupIdInput = document.getElementById("lookup-id");
+    const lookupResult = document.getElementById("lookup-result");
+
+    apiKeyInput.value = sessionStorage.getItem(STORAGE_KEY) || "";
+
+    function getApiKey() {
+      return apiKeyInput.value.trim();
+    }
+
+    async function apiFetch(path, options = {}, requireAuth = true) {
+      const headers = { ...(options.headers || {}) };
+      if (requireAuth) {
+        const key = getApiKey();
+        if (!key) throw new Error("Please enter your Gateway API Key first.");
+        headers["X-API-Key"] = key;
+      }
+
+      const res = await fetch(path, { ...options, headers });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
+
+      if (!res.ok) {
+        const detail = data?.detail || data?.error || `HTTP ${res.status}`;
+        throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+      }
+      return data;
+    }
+
+    function appendMessage(role, text, metaText = "") {
+      if (chatHistory.children.length === 1 && chatHistory.firstElementChild.classList.contains("muted")) {
+        chatHistory.innerHTML = "";
+      }
+      const box = document.createElement("div");
+      box.className = `msg ${role}`;
+      box.textContent = text;
+
+      if (metaText) {
+        const meta = document.createElement("div");
+        meta.className = "msg-meta";
+        meta.textContent = metaText;
+        box.appendChild(meta);
+      }
+
+      chatHistory.appendChild(box);
+      chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
+
+    async function checkHealth() {
+      gwBadge.className = "badge";
+      gwBadge.textContent = "Gateway: checking...";
+      aiBadge.className = "badge";
+      aiBadge.textContent = "AI Provider: checking...";
+
+      try {
+        const h = await apiFetch("/health", {}, false);
+        gwBadge.className = "badge ok";
+        gwBadge.textContent = `${h.app_name} (${h.environment}): ${h.status}`;
+      } catch (err) {
+        gwBadge.className = "badge err";
+        gwBadge.textContent = `Gateway: ${err.message}`;
+      }
+
+      try {
+        const ai = await apiFetch("/health/ai", {}, false);
+        aiBadge.className = "badge ok";
+        aiBadge.textContent = `${ai.provider}: ${ai.status}`;
+      } catch (err) {
+        aiBadge.className = "badge err";
+        aiBadge.textContent = `AI Provider: ${err.message}`;
+      }
+    }
+
+    async function loadUsage() {
+      try {
+        const u = await apiFetch("/v1/usage");
+        document.getElementById("u-total").textContent = u.total_requests;
+        document.getElementById("u-ok").textContent = u.successful_requests;
+        document.getElementById("u-fail").textContent = u.failed_requests;
+        document.getElementById("u-ptok").textContent = u.prompt_tokens;
+        document.getElementById("u-ctok").textContent = u.completion_tokens;
+        document.getElementById("u-cost").textContent = Number(u.estimated_cost).toFixed(6);
+      } catch (err) {
+        alert(`Usage error: ${err.message}`);
+      }
+    }
+
+    async function loadLogs() {
+      const status = document.getElementById("log-status").value;
+      const limit = document.getElementById("log-limit").value;
+      const params = new URLSearchParams({ limit });
+      if (status) params.set("status", status);
+
+      try {
+        const data = await apiFetch(`/v1/logs?${params.toString()}`);
+        const rows = data.logs || [];
+        logsBody.innerHTML = "";
+
+        if (!rows.length) {
+          logsBody.innerHTML = '<tr><td colspan="7" class="muted">No logs found.</td></tr>';
+          return;
+        }
+
+        // Columns from SELECT * FROM request_logs:
+        // [0] request_id, [1] message, [2] latency_ms, [3] status, [4] created_at,
+        // [5] prompt_tokens, [6] completion_tokens, [7] total_tokens, [8] estimated_cost
+        for (const r of rows) {
+          const tr = document.createElement("tr");
+
+          const tdId = document.createElement("td");
+          const code = document.createElement("code");
+          code.className = "link";
+          code.textContent = r[0];
+          code.title = "Click to inspect /v1/usage/{request_id}";
+          code.addEventListener("click", () => lookupRequest(r[0]));
+          tdId.appendChild(code);
+
+          const tdMsg = document.createElement("td");
+          const msgStr = String(r[1] ?? "");
+          tdMsg.textContent = msgStr.length > 80 ? msgStr.slice(0, 80) + "..." : msgStr;
+
+          const tdStatus = document.createElement("td");
+          const pill = document.createElement("span");
+          pill.className = `pill ${r[3] === "success" ? "success" : "error"}`;
+          pill.textContent = r[3];
+          tdStatus.appendChild(pill);
+
+          const tdLatency = document.createElement("td");
+          tdLatency.textContent = r[2] ?? "-";
+
+          const tdTokens = document.createElement("td");
+          tdTokens.textContent = `${r[5] ?? 0} / ${r[6] ?? 0} / ${r[7] ?? 0}`;
+
+          const tdCost = document.createElement("td");
+          tdCost.textContent = Number(r[8] ?? 0).toFixed(6);
+
+          const tdTime = document.createElement("td");
+          tdTime.textContent = r[4] ?? "-";
+
+          tr.append(tdId, tdMsg, tdStatus, tdLatency, tdTokens, tdCost, tdTime);
+          logsBody.appendChild(tr);
+        }
+      } catch (err) {
+        alert(`Logs error: ${err.message}`);
+      }
+    }
+
+    async function lookupRequest(requestId) {
+      lookupIdInput.value = requestId;
+      lookupResult.textContent = "Loading...";
+      try {
+        const data = await apiFetch(`/v1/usage/${encodeURIComponent(requestId)}`);
+        lookupResult.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        lookupResult.textContent = `Error: ${err.message}`;
+      }
+    }
+
+    document.getElementById("save-key-btn").addEventListener("click", async () => {
+      const key = getApiKey();
+      if (!key) return alert("Enter your GATEWAY_API_KEY first.");
+      sessionStorage.setItem(STORAGE_KEY, key);
+      await loadUsage();
+      await loadLogs();
+    });
+
+    document.getElementById("check-health-btn").addEventListener("click", checkHealth);
+    document.getElementById("refresh-usage-btn").addEventListener("click", loadUsage);
+    document.getElementById("refresh-logs-btn").addEventListener("click", loadLogs);
+
+    document.getElementById("clear-chat-btn").addEventListener("click", () => {
+      chatHistory.innerHTML = '<div class="muted">Chat cleared.</div>';
+    });
+
+    messageInput.addEventListener("input", () => {
+      charCount.textContent = `${messageInput.value.length} / 4000`;
+    });
+
+    messageInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        chatForm.requestSubmit();
+      }
+    });
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = messageInput.value.trim();
+      if (!message) return;
+
+      appendMessage("user", message);
+      messageInput.value = "";
+      charCount.textContent = "0 / 4000";
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Sending...";
+
+      try {
+        const res = await apiFetch("/v1/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message }),
+        });
+
+        const cacheNote = (res.total_tokens === 0 && res.estimated_cost === 0) ? " | cache hit" : "";
+        const meta = `id: ${res.request_id} | ${res.latency_ms} ms | tokens: ${res.total_tokens} (P:${res.prompt_tokens}, C:${res.completion_tokens}) | cost: $${res.estimated_cost}${cacheNote}`;
+        appendMessage("assistant", res.reply, meta);
+
+        // Update stats & logs after chat
+        await loadUsage();
+        await loadLogs();
+      } catch (err) {
+        appendMessage("error", `Error: ${err.message}`);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send Message";
+      }
+    });
+
+    document.getElementById("lookup-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = lookupIdInput.value.trim();
+      if (id) lookupRequest(id);
+    });
+
+    // Initial load (public health check + auth data if key already saved in sessionStorage)
+    checkHealth();
+    if (getApiKey()) {
+      loadUsage();
+      loadLogs();
+    }
+  </script>
+</body>
+</html>
