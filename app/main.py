@@ -68,13 +68,13 @@ class ChatResponse(BaseModel):
 
 UI_FILE = Path(__file__).resolve().parent.parent / "static" / "index.html"
 
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(UI_FILE)
+
 @app.get("/ui", include_in_schema=False)
 def ui():
     return FileResponse(UI_FILE)
-
-@app.get("/")
-def home():
-    return {"message": "AI Smart Gateway is running"}
 
 @app.get("/health")
 def health():
@@ -263,6 +263,8 @@ async def rate_limit_middleware(request: Request, call_next):
 @app.middleware("http")
 async def authentication_middleware(request: Request, call_next):
     if request.url.path in [
+    "/",
+    "/favicon.ico",
     "/ui",
     "/docs",
     "/openapi.json",
