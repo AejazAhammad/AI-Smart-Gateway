@@ -1,7 +1,7 @@
 # AI Smart Gateway
 
 > **Live Deployment (Render):** https://ai-smart-gateway-q2fn.onrender.com  
-> **Gateway Key (`GATEWAY_KEY` / `GATEWAY_API_KEY`):** `[ADD_GATEWAY_KEY_HERE]` *(Required via the `X-API-Key` header or Web UI for `/v1/logs`, `/v1/usage`, and `/v1/usage/{request_id}`; `POST /v1/chat` is public)*
+> **Gateway Key (`GATEWAY_KEY` / `GATEWAY_API_KEY`):** `[rkEy7NWcJFPW9nNv0EGZbzazI5TFNQCG024tpS8HAps]` *(Required via the `X-API-Key` header or Web UI for `/v1/logs`, `/v1/usage`, and `/v1/usage/{request_id}`; `POST /v1/chat` is public)*
 
 ---
 
