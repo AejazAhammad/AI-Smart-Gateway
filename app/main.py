@@ -151,7 +151,6 @@ def request_usage(
 def chat(
     request: Request,
     body: ChatRequest,
-    api_key: str = Depends(api_key_header)
 ):
     request_id = request.state.request_id
     start_time = time.perf_counter()
@@ -270,7 +269,8 @@ async def authentication_middleware(request: Request, call_next):
     "/openapi.json",
     "/redoc",
     "/health",
-    "/health/ai"
+    "/health/ai",
+    "/v1/chat"
     ]:
         return await call_next(request)
 

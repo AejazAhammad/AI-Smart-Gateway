@@ -490,15 +490,17 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ message }),
-        });
+        },false);
 
         const cacheNote = (res.total_tokens === 0 && res.estimated_cost === 0) ? " | cache hit" : "";
         const meta = `id: ${res.request_id} | ${res.latency_ms} ms | tokens: ${res.total_tokens} (P:${res.prompt_tokens}, C:${res.completion_tokens}) | cost: $${res.estimated_cost}${cacheNote}`;
         appendMessage("assistant", res.reply, meta);
 
         // Update stats & logs after chat
-        await loadUsage();
-        await loadLogs();
+        if (getApiKey()) {
+          await loadUsage();
+          await loadLogs();
+        }
       } catch (err) {
         appendMessage("error", `Error: ${err.message}`);
       } finally {
